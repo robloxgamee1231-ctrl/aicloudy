@@ -1,7 +1,10 @@
-// Aicloudy Discord bot (24/7 background worker)
+// Aicloudy Discord bot (runs 24/7)
 // - Server locked to GUILD_ID: leaves any other server, ignores any other interaction.
 // - Role tiers: OWNER_ROLE_ID -> Owner, VERIFIED_ROLE_ID -> Verified, everyone else -> Member.
+// - Small HTTP health server on PORT so Render can run it as a web service and the
+//   Cloudflare Worker cron can ping it every 5 minutes to keep the free instance awake.
 
+import http from "node:http";
 import {
   Client,
   GatewayIntentBits,
@@ -72,6 +75,8 @@ client.on(Events.GuildCreate, async (guild) => {
   if (guild.id !== GUILD_ID) {
     console.log(`[lock] Joined non-locked server ${guild.name} (${guild.id}) — leaving`);
     await guild.leave().catch(() => {});
+  } else {
+    client.application.commands.set(commands, GUILD_ID).catch((e) => console.error("[commands] register failed", e));
   }
 });
 
@@ -154,9 +159,28 @@ client.on(Events.ShardResume, (id) => console.log(`[shard ${id}] resumed`));
 process.on("unhandledRejection", (e) => console.error("[unhandledRejection]", e));
 process.on("uncaughtException", (e) => console.error("[uncaughtException]", e));
 
+// Tiny health server. Render web services must bind to PORT and answer HTTP.
+// The Cloudflare Worker pings this every 5 minutes, so the free instance stays awake 24/7.
+const PORT = Number(process.env.PORT || 10000);
+const server = http.createServer((req, res) => {
+  const payload = {
+    ok: true,
+    service: "aicloudy-bot",
+    ready: client.isReady(),
+    bot: client.user ? { id: client.user.id, tag: client.user.tag } : null,
+    uptimeSeconds: Math.floor((client.uptime ?? 0) / 1000),
+    lockedGuildId: GUILD_ID,
+    time: new Date().toISOString(),
+  };
+  res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+  res.end(JSON.stringify(payload));
+});
+server.listen(PORT, "0.0.0.0", () => console.log(`[http] health server listening on :${PORT}`));
+
 for (const sig of ["SIGINT", "SIGTERM"]) {
   process.on(sig, async () => {
     console.log(`[shutdown] ${sig} received`);
+    server.close();
     await client.destroy();
     process.exit(0);
   });
