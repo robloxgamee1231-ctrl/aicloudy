@@ -1,0 +1,17 @@
+{
+  "name": "aicloudy-bot",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Aicloudy Discord bot — locked to one server, role tiers for owner and verified members.",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "discord.js": "^14.29.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
