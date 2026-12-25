@@ -13,6 +13,7 @@ import {
   ActivityType,
   AttachmentBuilder,
 } from "discord.js";
+import { compressTo2MB, ffmpegReady } from "./compress.js";
 
 const TOKEN = process.env.DISCORD_BOT_TOKEN;
 const GUILD_ID = process.env.GUILD_ID || "1517657288444346398";
@@ -43,76 +44,6 @@ function findVideoModel(id) {
   return VIDEO_MODELS.find((m) => m.id === id) || null;
 }
 
-async function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
-
-// Audo video compressor API endpoints used here:
-//   POST https://audo.ai/api/try/video-compressor   (multipart/form-data: file, max_height, target, ...)
-//   GET  https://audo.ai/api/try/jobs/<job_id>?t=<token>   (polling link returned by the POST)
-//   GET  <output url from job.outputs[].url>             (final media download)
-// REST API (keyed) equivalents:
-//   POST https://audo.ai/api/v1/files
-//   PUT  <upload.url> / <multipart.partUrl>
-//   POST https://audo.ai/api/v1/files/<id>/upload
-//   GET  https://audo.ai/api/v1/files/<id>?wait=30
-//   POST https://audo.ai/api/v1/jobs
-//   GET  https://audo.ai/api/v1/jobs/<id>?wait=0..40&include=outputs
-//   GET  https://audo.ai/api/v1/files/<id>/download
-//   GET  https://audo.ai/api/v1/tools
-// The free try endpoint is used so no API key is needed; max_height=480 forces 480p output.
-async function compressTo480p(buffer) {
-  try {
-    const form = new FormData();
-    const blob = new Blob([buffer], { type: "video/mp4" });
-    form.append("file", blob, "video.mp4");
-    form.append("max_height", "480");
-    form.append("target", "discord_free");
-    const res = await fetch("https://audo.ai/api/try/video-compressor", { method: "POST", body: form });
-    const ct = res.headers.get("content-type") || "";
-    // Synchronous result: the media itself.
-    if (res.status === 200 && ct.startsWith("video/")) {
-      return Buffer.from(await res.arrayBuffer());
-    }
-    let json = null;
-    try { json = await res.json(); } catch {}
-    // Already finished with outputs.
-    if (json && json.status === "succeeded" && Array.isArray(json.outputs) && json.outputs.length) {
-      const outUrl = json.outputs[0].url || json.outputs[0].downloadUrl || json.outputs[0].link;
-      if (outUrl) {
-        const dl = await fetch(outUrl);
-        const dlCt = dl.headers.get("content-type") || "";
-        if (dl.ok && dlCt.startsWith("video/")) return Buffer.from(await dl.arrayBuffer());
-      }
-    }
-    const statusUrl = json && (json.statusUrl || json.status_url || json.url || json.link);
-    if (statusUrl) {
-      for (let i = 0; i < 60; i++) {
-        await sleep(3000);
-        const sres = await fetch(statusUrl);
-        const sct = sres.headers.get("content-type") || "";
-        if (sres.status === 200 && sct.startsWith("video/")) {
-          return Buffer.from(await sres.arrayBuffer());
-        }
-        if (!sres.ok) break;
-        let sjson = null;
-        try { sjson = await sres.json(); } catch {}
-        if (!sjson) break;
-        if (sjson.status === "failed" || sjson.status === "cancelled") break;
-        if (sjson.status === "succeeded") {
-          const outputs = Array.isArray(sjson.outputs) ? sjson.outputs : [];
-          const outUrl = outputs.length ? (outputs[0].url || outputs[0].downloadUrl || outputs[0].link) : null;
-          if (outUrl) {
-            const dl = await fetch(outUrl);
-            const dlCt = dl.headers.get("content-type") || "";
-            if (dl.ok && dlCt.startsWith("video/")) return Buffer.from(await dl.arrayBuffer());
-          }
-          break;
-        }
-        // queued or running: keep polling
-      }
-    }
-  } catch {}
-  return null;
-}
 
 if (!TOKEN) {
   console.error("[fatal] DISCORD_BOT_TOKEN is not set");
@@ -188,6 +119,7 @@ function formatUptime(ms) {
 client.once(Events.ClientReady, async () => {
   console.log(`[ready] Logged in as ${client.user.tag} (${client.user.id})`);
   client.user.setActivity("Aicloudy", { type: ActivityType.Watching });
+  ffmpegReady().then((ok) => console.log(`[ffmpeg] ${ok ? "ready" : "missing"}`));
 
   for (const guild of client.guilds.cache.values()) {
     if (guild.id !== GUILD_ID) {
@@ -376,7 +308,6 @@ client.on(Events.InteractionCreate, async (interaction) => {
     }
 
     if (interaction.commandName === "video") {
-      await interaction.deferReply();
       const prompt = interaction.options.getString("prompt");
       const model = interaction.options.getString("model") || "veo-3.1-lite";
       const modelObj = findVideoModel(model);
@@ -385,6 +316,24 @@ client.on(Events.InteractionCreate, async (interaction) => {
       const aspect = interaction.options.getString("aspect") || defaultAspect;
       const resolution = interaction.options.getString("resolution") || defaultResolution;
       const duration = interaction.options.getString("duration") || "5s";
+      const mention = `<@${interaction.user.id}>`;
+      const allowedMentions = { users: [interaction.user.id] };
+
+      // Reply right away with a normal message, not Discord's "thinking" state.
+      await interaction.reply({ content: "Generating your video…" });
+
+      const sendDone = async (payload) => {
+        await interaction.deleteReply().catch(() => {});
+        try {
+          if (interaction.channel && typeof interaction.channel.send === "function") {
+            return await interaction.channel.send(payload);
+          }
+        } catch (e) {
+          console.error("[video] channel send failed", e && e.message);
+        }
+        return interaction.followUp(payload).catch(() => {});
+      };
+
       let genRes;
       try {
         genRes = await fetch(`${SITE_URL}/api/bot/video/generate`, {
@@ -393,16 +342,20 @@ client.on(Events.InteractionCreate, async (interaction) => {
           body: JSON.stringify({ userId: interaction.user.id, prompt, model, aspect, resolution, duration }),
         });
       } catch {
-        return interaction.editReply("Could not reach the service. Try again.");
+        return sendDone({ content: `${mention} Could not reach the service. Try again.`, allowedMentions });
       }
       if (!genRes.ok) {
-        return interaction.editReply("Could not start the generation. Try again.");
+        return sendDone({ content: `${mention} Could not start the generation. Try again.`, allowedMentions });
       }
       const genData = await genRes.json();
       const taskId = genData.taskId;
+      const startedAt = Date.now();
       let done = false;
       for (let i = 0; i < 70 && !done; i++) {
         await new Promise((r) => setTimeout(r, 5000));
+        const elapsed = Math.round((Date.now() - startedAt) / 1000);
+        const note = i % 2 === 0 ? "generating" : "still checking on it";
+        await interaction.editReply({ content: `Generating your video… ${elapsed}s (${note})` }).catch(() => {});
         let stRes;
         try {
           stRes = await fetch(`${SITE_URL}/api/bot/video/status?taskId=${encodeURIComponent(taskId)}`, {
@@ -416,13 +369,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
         if (st.status === "completed" && st.output && st.output.videoUrl) {
           done = true;
           const videoUrl = st.output.videoUrl;
-          const ping = `<@${interaction.user.id}> Your video is ready:`;
-          const allowedMentions = { users: [interaction.user.id] };
-          // The worker downloads the finished video into Cloudflare KV and
-          // returns the short link. Send that link and tag the member.
-          if (st.output.sourceUrl && videoUrl !== st.output.sourceUrl) {
-            return interaction.editReply({ content: `${ping} ${videoUrl}`, allowedMentions });
-          }
+          await interaction.editReply({ content: "Video done. Downloading and compressing it to 2 MB…" }).catch(() => {});
           let buffer = null;
           for (const dlUrl of [st.output.sourceUrl, videoUrl]) {
             if (!dlUrl) continue;
@@ -434,16 +381,18 @@ client.on(Events.InteractionCreate, async (interaction) => {
               }
             } catch {}
           }
-          const TEN_MB = 10 * 1024 * 1024;
-          if (buffer && buffer.length <= TEN_MB) {
-            const attachment = new AttachmentBuilder(buffer, { name: "video.mp4" });
-            return interaction.editReply({ content: `${ping} ${videoUrl}`, files: [attachment], allowedMentions });
+          if (!buffer) {
+            return sendDone({ content: `${mention} Your video is ready, but I could not download it: ${videoUrl}`, allowedMentions });
           }
-          let compressed = null;
-          if (buffer) compressed = await compressTo480p(buffer);
-          if (compressed && compressed.length <= TEN_MB) {
-            const attachment = new AttachmentBuilder(compressed, { name: "video-480p.mp4" });
-            return interaction.editReply({ content: `${ping} ${videoUrl}`, files: [attachment], allowedMentions });
+          const compressed = await compressTo2MB(buffer, parseInt(duration) || 5);
+          if (compressed) {
+            const attachment = new AttachmentBuilder(compressed, { name: "video-2mb.mp4" });
+            return sendDone({ content: `${mention} Your video is ready!`, files: [attachment], allowedMentions });
+          }
+          const TEN_MB = 10 * 1024 * 1024;
+          if (buffer.length <= TEN_MB) {
+            const attachment = new AttachmentBuilder(buffer, { name: "video.mp4" });
+            return sendDone({ content: `${mention} Your video is ready!`, files: [attachment], allowedMentions });
           }
           const embed = new EmbedBuilder()
             .setColor(BRAND)
@@ -455,14 +404,14 @@ client.on(Events.InteractionCreate, async (interaction) => {
             )
             .setFooter({ text: "Aicloudy" });
           if (st.output.thumbnailUrl) embed.setThumbnail(st.output.thumbnailUrl);
-          return interaction.editReply({ content: ping, embeds: [embed], allowedMentions });
+          return sendDone({ content: `${mention} Your video is ready!`, embeds: [embed], allowedMentions });
         }
         if (st.status === "failed") {
           done = true;
-          return interaction.editReply("Generation failed. Try again.");
+          return sendDone({ content: `${mention} Generation failed. Try again.`, allowedMentions });
         }
       }
-      if (!done) return interaction.editReply("Still processing. Check /library later.");
+      if (!done) return sendDone({ content: `${mention} Still processing. Check /library later.`, allowedMentions });
       return;
     }
 
@@ -499,7 +448,7 @@ client.on(Events.ShardResume, (id) => console.log(`[shard ${id}] resumed`));
 process.on("unhandledRejection", (e) => console.error("[unhandledRejection]", e));
 process.on("uncaughtException", (e) => console.error("[uncaughtException]", e));
 
-// Tiny health server. Render web services must bind to PORT and answer HTTP.
+// Tiny health server. Render web services must bind on PORT and answer HTTP.
 // The Cloudflare Worker pings this every 5 minutes, so the free instance stays awake 24/7.
 const PORT = Number(process.env.PORT || 10000);
 const server = http.createServer((req, res) => {
