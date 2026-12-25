@@ -1,8 +1,7 @@
-// Aicloudy Discord bot (runs 24/7)
+// Aicloudy Discord bot (24/7 background worker)
 // - Server locked to GUILD_ID: leaves any other server, ignores any other interaction.
 // - Role tiers: OWNER_ROLE_ID -> Owner, VERIFIED_ROLE_ID -> Verified, everyone else -> Member.
-// - Small HTTP health server on PORT so Render can run it as a web service and the
-//   Cloudflare Worker cron can ping it every 5 minutes to keep the free instance awake.
+// - Reads profile data and saved site data from the Aicloudy site bot API.
 
 import http from "node:http";
 import {
@@ -19,6 +18,7 @@ const GUILD_ID = process.env.GUILD_ID || "1517657288444346398";
 const OWNER_ROLE_ID = process.env.OWNER_ROLE_ID || "1560096573835182200";
 const VERIFIED_ROLE_ID = process.env.VERIFIED_ROLE_ID || "1517662442119762052";
 const BRAND = 0xe5482a;
+const SITE_URL = (process.env.SITE_URL || "https://aicloudy.robloxgamee1231.workers.dev").replace(/\/$/, "");
 
 if (!TOKEN) {
   console.error("[fatal] DISCORD_BOT_TOKEN is not set");
@@ -31,7 +31,31 @@ const commands = [
   new SlashCommandBuilder().setName("ping").setDescription("Check if the bot is awake").toJSON(),
   new SlashCommandBuilder().setName("whoami").setDescription("Show your access tier in this server").toJSON(),
   new SlashCommandBuilder().setName("server").setDescription("Show server and bot status").toJSON(),
+  new SlashCommandBuilder()
+    .setName("profile")
+    .setDescription("Show a member's Aicloudy site profile")
+    .addUserOption((o) => o.setName("user").setDescription("Member to look up").setRequired(false))
+    .toJSON(),
+  new SlashCommandBuilder().setName("library").setDescription("Show your saved creations from the Aicloudy site").toJSON(),
+  new SlashCommandBuilder().setName("feed").setDescription("Show the latest community videos from the Aicloudy site").toJSON(),
 ];
+
+// Calls the site's bot API. The site checks the same bot token, so the bot reads
+// the profile data and saved site data that members create on the website.
+async function siteFetch(path) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 9000);
+  try {
+    const res = await fetch(`${SITE_URL}${path}`, {
+      headers: { Authorization: `Bot ${TOKEN}`, Accept: "application/json" },
+      signal: ctrl.signal,
+    });
+    if (!res.ok) throw new Error(`site responded ${res.status}`);
+    return await res.json();
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 function tierOf(member) {
   if (member.roles.cache.has(OWNER_ROLE_ID)) return { key: "owner", label: "Owner", color: 0xf5b301, emoji: "👑" };
@@ -75,8 +99,6 @@ client.on(Events.GuildCreate, async (guild) => {
   if (guild.id !== GUILD_ID) {
     console.log(`[lock] Joined non-locked server ${guild.name} (${guild.id}) — leaving`);
     await guild.leave().catch(() => {});
-  } else {
-    client.application.commands.set(commands, GUILD_ID).catch((e) => console.error("[commands] register failed", e));
   }
 });
 
@@ -126,6 +148,77 @@ client.on(Events.InteractionCreate, async (interaction) => {
       return interaction.reply({ embeds: [embed], ephemeral: true });
     }
 
+    if (interaction.commandName === "profile") {
+      const target = interaction.options.getUser("user") || interaction.user;
+      const data = await siteFetch(`/api/bot/profile?userId=${encodeURIComponent(target.id)}`);
+      const p = data.profile || {};
+      const tierKey = p.tier || "member";
+      const tierEmoji = tierKey === "owner" ? "👑" : tierKey === "verified" ? "✅" : "👤";
+      const tierColor = tierKey === "owner" ? 0xf5b301 : tierKey === "verified" ? 0x22c55e : 0x9ca3af;
+      const deco = p.decoration && p.decoration.name ? p.decoration.name : p.decoration && p.decoration.url ? "Custom decoration" : "None";
+      const effect = p.profileEffect && p.profileEffect.name ? p.profileEffect.name : p.profileEffect && p.profileEffect.url ? "Custom effect" : "None";
+      const embed = new EmbedBuilder()
+        .setColor(tierColor)
+        .setAuthor({
+          name: p.displayName || target.username,
+          iconURL: p.avatarUrl || target.displayAvatarURL({ size: 128 }),
+        })
+        .setTitle(`${tierEmoji} ${p.roleName || tierKey}`)
+        .setThumbnail(p.avatarUrl || null)
+        .addFields(
+          { name: "Avatar decoration", value: deco, inline: true },
+          { name: "Profile effect", value: effect, inline: true },
+          { name: "Saved creations", value: `${p.generationsCount ?? 0}`, inline: true },
+          { name: "Feed posts", value: `${p.postsCount ?? 0}`, inline: true },
+          {
+            name: "Aicloudy profile",
+            value: p.joinedAt ? `Saved on the site <t:${Math.floor(p.joinedAt / 1000)}:R>` : "Not signed in on the site yet",
+            inline: false,
+          },
+        )
+        .setFooter({ text: "Aicloudy site profile data" });
+      return interaction.reply({ embeds: [embed], ephemeral: true });
+    }
+
+    if (interaction.commandName === "library") {
+      const data = await siteFetch(`/api/bot/library?userId=${encodeURIComponent(interaction.user.id)}&limit=5`);
+      const items = data.generations || [];
+      if (!items.length) {
+        return interaction.reply({ content: "You have no saved creations on the site yet. Make one in the Create tab.", ephemeral: true });
+      }
+      const lines = items.map((g, i) => {
+        const when = g.createdAt ? `<t:${Math.floor(g.createdAt / 1000)}:R>` : "";
+        const prompt = String(g.prompt || "").replace(/\s+/g, " ").slice(0, 120);
+        return `**${i + 1}. ${g.mode === "video" ? "Video" : "Image"}** · ${g.aspect || "16:9"} · ${when}\n${prompt}`;
+      });
+      const embed = new EmbedBuilder()
+        .setColor(BRAND)
+        .setTitle("Your saved creations")
+        .setDescription(lines.join("\n\n"))
+        .setFooter({ text: "Synced from the Aicloudy site" });
+      return interaction.reply({ embeds: [embed], ephemeral: true });
+    }
+
+    if (interaction.commandName === "feed") {
+      const data = await siteFetch("/api/bot/feed?limit=5");
+      const posts = data.posts || [];
+      if (!posts.length) {
+        return interaction.reply({ content: "The community feed is empty right now.", ephemeral: true });
+      }
+      const lines = posts.map((p) => {
+        const author = (p.user && (p.user.displayName || p.user.username)) || "Member";
+        const when = p.createdAt ? `<t:${Math.floor(p.createdAt / 1000)}:R>` : "";
+        const title = String(p.title || "Untitled").replace(/[\[\]]/g, "");
+        return `**[${title}](${p.videoUrl})** · by ${author} · ${when}`;
+      });
+      const embed = new EmbedBuilder()
+        .setColor(BRAND)
+        .setTitle("Community feed")
+        .setDescription(lines.join("\n"))
+        .setFooter({ text: "Latest posts from the Aicloudy site" });
+      return interaction.reply({ embeds: [embed] });
+    }
+
     if (interaction.commandName === "server") {
       const guild = interaction.guild;
       const embed = new EmbedBuilder()
@@ -170,6 +263,7 @@ const server = http.createServer((req, res) => {
     bot: client.user ? { id: client.user.id, tag: client.user.tag } : null,
     uptimeSeconds: Math.floor((client.uptime ?? 0) / 1000),
     lockedGuildId: GUILD_ID,
+    linkedSite: SITE_URL,
     time: new Date().toISOString(),
   };
   res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
