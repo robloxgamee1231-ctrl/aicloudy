@@ -1,1 +1,2 @@
-FULL_CONTENT
+// Aicloudy Discord bot
+// ... (full content)
