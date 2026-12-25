@@ -38,6 +38,14 @@ const commands = [
     .toJSON(),
   new SlashCommandBuilder().setName("library").setDescription("Show your saved creations from the Aicloudy site").toJSON(),
   new SlashCommandBuilder().setName("feed").setDescription("Show the latest community videos from the Aicloudy site").toJSON(),
+  new SlashCommandBuilder()
+    .setName("video")
+    .setDescription("Generate a video")
+    .addStringOption((o) => o.setName("prompt").setDescription("What to generate").setRequired(true))
+    .addStringOption((o) => o.setName("model").setDescription("Model slug (default veo-3.1-lite)").setRequired(false))
+    .addStringOption((o) => o.setName("aspect").setDescription("Aspect ratio (default 16:9)").setRequired(false))
+    .addStringOption((o) => o.setName("duration").setDescription("Duration like 5s").setRequired(false))
+    .toJSON(),
 ];
 
 // Calls the site's bot API. The site checks the same bot token, so the bot reads
@@ -189,7 +197,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
       const lines = items.map((g, i) => {
         const when = g.createdAt ? `<t:${Math.floor(g.createdAt / 1000)}:R>` : "";
         const prompt = String(g.prompt || "").replace(/\s+/g, " ").slice(0, 120);
-        return `**${i + 1}. ${g.mode === "video" ? "Video" : "Image"}** · ${g.aspect || "16:9"} · ${when}\n${prompt}`;
+        return `**${i + 1}. Video** · ${g.aspect || "16:9"} · ${when}\n${prompt}`;
       });
       const embed = new EmbedBuilder()
         .setColor(BRAND)
@@ -217,6 +225,60 @@ client.on(Events.InteractionCreate, async (interaction) => {
         .setDescription(lines.join("\n"))
         .setFooter({ text: "Latest posts from the Aicloudy site" });
       return interaction.reply({ embeds: [embed] });
+    }
+
+    if (interaction.commandName === "video") {
+      await interaction.deferReply();
+      const prompt = interaction.options.getString("prompt");
+      const model = interaction.options.getString("model") || "veo-3.1-lite";
+      const aspect = interaction.options.getString("aspect") || "16:9";
+      const duration = interaction.options.getString("duration") || "5s";
+      let genRes;
+      try {
+        genRes = await fetch(`${SITE_URL}/api/bot/video/generate`, {
+          method: "POST",
+          headers: { Authorization: `Bot ${TOKEN}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ userId: interaction.user.id, prompt, model, aspect, duration }),
+        });
+      } catch {
+        return interaction.editReply("Could not reach the service. Try again.");
+      }
+      if (!genRes.ok) {
+        return interaction.editReply("Could not start the generation. Try again.");
+      }
+      const genData = await genRes.json();
+      const taskId = genData.taskId;
+      let done = false;
+      for (let i = 0; i < 70 && !done; i++) {
+        await new Promise((r) => setTimeout(r, 5000));
+        let stRes;
+        try {
+          stRes = await fetch(`${SITE_URL}/api/bot/video/status?taskId=${encodeURIComponent(taskId)}`, {
+            headers: { Authorization: `Bot ${TOKEN}`, Accept: "application/json" },
+          });
+        } catch {
+          continue;
+        }
+        if (!stRes.ok) continue;
+        const st = await stRes.json();
+        if (st.status === "completed" && st.output && st.output.videoUrl) {
+          done = true;
+          const embed = new EmbedBuilder()
+            .setColor(BRAND)
+            .setTitle("Your video is ready")
+            .setDescription(String(prompt).slice(0, 300))
+            .addFields({ name: "Video", value: st.output.videoUrl })
+            .setFooter({ text: "Aicloudy" });
+          if (st.output.thumbnailUrl) embed.setThumbnail(st.output.thumbnailUrl);
+          return interaction.editReply({ embeds: [embed] });
+        }
+        if (st.status === "failed") {
+          done = true;
+          return interaction.editReply("Generation failed. Try again.");
+        }
+      }
+      if (!done) return interaction.editReply("Still processing. Check /library later.");
+      return;
     }
 
     if (interaction.commandName === "server") {
@@ -262,8 +324,8 @@ const server = http.createServer((req, res) => {
     ready: client.isReady(),
     bot: client.user ? { id: client.user.id, tag: client.user.tag } : null,
     uptimeSeconds: Math.floor((client.uptime ?? 0) / 1000),
-    lockedGuildId: GUILD_ID,
     linkedSite: SITE_URL,
+    lockedGuildId: GUILD_ID,
     time: new Date().toISOString(),
   };
   res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
