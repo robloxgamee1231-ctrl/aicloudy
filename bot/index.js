@@ -417,20 +417,26 @@ client.on(Events.InteractionCreate, async (interaction) => {
           done = true;
           const videoUrl = st.output.videoUrl;
           let buffer = null;
-          try {
-            const vres = await fetch(videoUrl);
-            if (vres.ok) buffer = Buffer.from(await vres.arrayBuffer());
-          } catch {}
+          for (const dlUrl of [st.output.sourceUrl, videoUrl]) {
+            if (!dlUrl) continue;
+            try {
+              const vres = await fetch(dlUrl);
+              if (vres.ok) {
+                buffer = Buffer.from(await vres.arrayBuffer());
+                break;
+              }
+            } catch {}
+          }
           const TEN_MB = 10 * 1024 * 1024;
           if (buffer && buffer.length <= TEN_MB) {
             const attachment = new AttachmentBuilder(buffer, { name: "video.mp4" });
-            return interaction.editReply({ files: [attachment] });
+            return interaction.editReply({ content: videoUrl, files: [attachment] });
           }
           let compressed = null;
           if (buffer) compressed = await compressTo480p(buffer);
           if (compressed && compressed.length <= TEN_MB) {
             const attachment = new AttachmentBuilder(compressed, { name: "video-480p.mp4" });
-            return interaction.editReply({ files: [attachment] });
+            return interaction.editReply({ content: videoUrl, files: [attachment] });
           }
           const embed = new EmbedBuilder()
             .setColor(BRAND)
