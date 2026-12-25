@@ -1,2 +1,2 @@
 // Aicloudy Discord bot
-// ... (full content)
+// ... full content ...
