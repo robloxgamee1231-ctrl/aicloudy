@@ -416,6 +416,13 @@ client.on(Events.InteractionCreate, async (interaction) => {
         if (st.status === "completed" && st.output && st.output.videoUrl) {
           done = true;
           const videoUrl = st.output.videoUrl;
+          const ping = `<@${interaction.user.id}> Your video is ready:`;
+          const allowedMentions = { users: [interaction.user.id] };
+          // The worker downloads the finished video into Cloudflare KV and
+          // returns the short link. Send that link and tag the member.
+          if (st.output.sourceUrl && videoUrl !== st.output.sourceUrl) {
+            return interaction.editReply({ content: `${ping} ${videoUrl}`, allowedMentions });
+          }
           let buffer = null;
           for (const dlUrl of [st.output.sourceUrl, videoUrl]) {
             if (!dlUrl) continue;
@@ -430,13 +437,13 @@ client.on(Events.InteractionCreate, async (interaction) => {
           const TEN_MB = 10 * 1024 * 1024;
           if (buffer && buffer.length <= TEN_MB) {
             const attachment = new AttachmentBuilder(buffer, { name: "video.mp4" });
-            return interaction.editReply({ content: videoUrl, files: [attachment] });
+            return interaction.editReply({ content: `${ping} ${videoUrl}`, files: [attachment], allowedMentions });
           }
           let compressed = null;
           if (buffer) compressed = await compressTo480p(buffer);
           if (compressed && compressed.length <= TEN_MB) {
             const attachment = new AttachmentBuilder(compressed, { name: "video-480p.mp4" });
-            return interaction.editReply({ content: videoUrl, files: [attachment] });
+            return interaction.editReply({ content: `${ping} ${videoUrl}`, files: [attachment], allowedMentions });
           }
           const embed = new EmbedBuilder()
             .setColor(BRAND)
@@ -448,7 +455,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
             )
             .setFooter({ text: "Aicloudy" });
           if (st.output.thumbnailUrl) embed.setThumbnail(st.output.thumbnailUrl);
-          return interaction.editReply({ embeds: [embed] });
+          return interaction.editReply({ content: ping, embeds: [embed], allowedMentions });
         }
         if (st.status === "failed") {
           done = true;
