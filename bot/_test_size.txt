@@ -1,0 +1,69 @@
+// Aicloudy Discord bot (24/7 background worker)
+// - Server locked to GUILD_ID: leaves any other server, ignores any other interaction.
+// - Role tiers: OWNER_ROLE_ID -> Owner, VERIFIED_ROLE_ID -> Verified, everyone else -> Member.
+// - Reads profile data and saved site data from the Aicloudy site bot API.
+
+import http from "node:http";
+import {
+  Client,
+  GatewayIntentBits,
+  Events,
+  SlashCommandBuilder,
+  EmbedBuilder,
+  ActivityType,
+  AttachmentBuilder,
+} from "discord.js";
+import { compressTo2MB, ffmpegReady } from "./compress.js";
+
+const TOKEN = process.env.DISCORD_BOT_TOKEN;
+const GUILD_ID = process.env.GUILD_ID || "1517657288444346398";
+const OWNER_ROLE_ID = process.env.OWNER_ROLE_ID || "1560096573835182200";
+const VERIFIED_ROLE_ID = process.env.VERIFIED_ROLE_ID || "1517662442119762052";
+const TRUSTWORTHY_ROLE_ID = process.env.TRUSTWORTHY_ROLE_ID || "1519423400475623486";
+let BOT_ENABLED = true;
+const BLOCKED_ROLE_ID = "1517661653271974010";
+const BRAND = 0xe5482a;
+const SITE_URL = (process.env.SITE_URL || "https://aicloudy-2g5w77-preview.freebuff.site").replace(/\/$/, "");
+const STREAMABLE_EMAIL = process.env.STREAMABLE_EMAIL || "";
+const STREAMABLE_PASSWORD = process.env.STREAMABLE_PASSWORD || "";
+
+const BOT_VIDEO_MODELS = [
+  { id: "veo-3.1-lite", name: "Veo 3.1 Lite", ratios: ["16:9", "9:16"], resolutions: ["1080p"], imageRef: false },
+  { id: "veo-3.1", name: "Veo 3.1", ratios: ["16:9", "9:16"], resolutions: ["1080p", "4K"], imageRef: true },
+  { id: "veo-3", name: "Veo 3", ratios: ["16:9", "9:16"], resolutions: ["1080p", "4K"], imageRef: false },
+  { id: "kling-2.5-turbo", name: "Kling 2.5 Turbo", ratios: ["16:9", "9:16", "1:1", "4:3", "3:4"], resolutions: ["720p", "1080p"], imageRef: false },
+  { id: "kling-2.6", name: "Kling 2.6", ratios: ["16:9", "9:16", "1:1", "4:3", "3:4"], resolutions: ["720p", "1080p"], imageRef: false },
+  { id: "kling-3.0", name: "Kling 3.0", ratios: ["16:9", "9:16", "1:1", "4:3", "3:4"], resolutions: ["720p", "1080p"], imageRef: false },
+  { id: "kling-3.0-turbo", name: "Kling 3.0 Turbo", ratios: ["16:9", "9:16", "1:1", "4:3", "3:4"], resolutions: ["720p", "1080p"], imageRef: false },
+  { id: "kling-3.0-omni", name: "Kling 3.0 Omni", ratios: ["16:9", "9:16", "1:1"], resolutions: ["720p", "1080p"], imageRef: true },
+  { id: "kling-4.0", name: "Kling 4.0", ratios: ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"], resolutions: ["720p", "1080p"], imageRef: true },
+  { id: "kling-4.5", name: "Kling 4.5", ratios: ["16:9", "9:16"], resolutions: ["720p", "1080p"], imageRef: false },
+  { id: "seedance-2", name: "Seedance 2.0", ratios: ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"], resolutions: ["480p", "720p", "1080p"], imageRef: true },
+  { id: "seedance-2-fast", name: "Seedance 2.0 Fast", ratios: ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"], resolutions: ["480p", "720p"], imageRef: true },
+  { id: "seedance-2-mini", name: "Seedance 2.0 Mini", ratios: ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"], resolutions: ["480p", "720p"], imageRef: true },
+  { id: "seedance-2.5", name: "Seedance 2.5", ratios: ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"], resolutions: ["480p", "720p", "1080p"], imageRef: true },
+  { id: "seedance-2.6", name: "Seedance 2.6", ratios: ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"], resolutions: ["480p", "720p", "1080p"], imageRef: true },
+  { id: "wan-2.5", name: "Wan 2.5", ratios: ["16:9", "9:16", "1:1", "4:3", "3:4"], resolutions: ["720p", "1080p"], imageRef: false },
+  { id: "wan-2.6", name: "Wan 2.6", ratios: ["16:9", "9:16", "1:1", "4:3", "3:4"], resolutions: ["720p", "1080p"], imageRef: false },
+  { id: "wan-2.7", name: "Wan 2.7", ratios: ["16:9", "9:16", "1:1", "4:3", "3:4"], resolutions: ["720p", "1080p"], imageRef: false },
+  { id: "wan-3", name: "Wan 3", ratios: ["16:9", "9:16", "1:1", "4:3", "3:4"], resolutions: ["720p", "1080p"], imageRef: true },
+  { id: "minimax-h3", name: "MiniMax H3", ratios: ["16:9", "9:16"], resolutions: ["720p", "1080p"], imageRef: true },
+  { id: "minimax-h3-max", name: "MiniMax H3 Max", ratios: ["16:9", "9:16"], resolutions: ["720p", "1080p"], imageRef: true },
+  { id: "minimax-h3-max-turbo", name: "MiniMax H3 Max Turbo", ratios: ["16:9", "9:16"], resolutions: ["720p", "1080p"], imageRef: true },
+  { id: "minimax-h3-max-multi-angle", name: "MiniMax H3 Max Multi-Angle", ratios: ["16:9", "9:16"], resolutions: ["720p", "1080p"], imageRef: false },
+  { id: "minimax-h3-max-recast", name: "MiniMax H3 Max Recast", ratios: ["16:9", "9:16"], resolutions: ["720p", "1080p"], imageRef: true },
+  { id: "gemini-omni-video", name: "Gemini Omni Video", ratios: ["16:9", "9:16"], resolutions: ["720p", "1080p", "4K"], imageRef: true },
+  { id: "gemini-omni-flash-1.1", name: "Gemini Omni Flash 1.1", ratios: ["16:9", "9:16"], resolutions: ["720p", "1080p", "4K"], imageRef: true },
+  { id: "gemini-omni-flash-1.2", name: "Gemini Omni Flash 1.2", ratios: ["16:9", "9:16"], resolutions: ["720p", "1080p", "4K"], imageRef: true },
+  { id: "grok-imagine", name: "Grok Imagine", ratios: ["16:9", "9:16", "1:1"], resolutions: ["720p"], imageRef: true },
+  { id: "happyhorse-1-1", name: "HappyHorse 1.1", ratios: ["16:9", "9:16"], resolutions: ["720p", "1080p"], imageRef: true },
+  { id: "happy-wan", name: "Happy Wan", ratios: ["16:9", "9:16"], resolutions: ["720p", "1080p"], imageRef: true },
+  { id: "magi-2", name: "Magi 2", ratios: ["16:9", "9:16"], resolutions: ["720p", "1080p"], imageRef: true },
+  { id: "muse-video-2", name: "Muse Video 2", ratios: ["16:9", "9:16"], resolutions: ["720p", "1080p"], imageRef: true },
+  { id: "flux-3", name: "Flux 3", ratios: ["16:9", "9:16"], resolutions: ["720p", "1080p"], imageRef: true },
+  { id: "flux-3-draft", name: "Flux 3 Draft", ratios: ["16:9", "9:16"], resolutions: ["720p", "1080p"], imageRef: true },
+  { id: "flux-3.1-video", name: "Flux 3.1 Video", ratios: ["16:9", "9:16"], resolutions: ["720p", "1080p"], imageRef: true },
+  { id: "flux-3.1-video-fast", name: "Flux 3.1 Video Fast", ratios: ["16:9", "9:16"], resolutions: ["720p", "1080p"], imageRef: true },
+  { id: "7video", name: "7Video", ratios: ["16:9", "9:16"], resolutions: ["768p", "2K"], imageRef: false },
+].map((m) => ({ ...m, requires: m.requires || (m.id === "magi-2" ? "trustworthy" : undefined) }));
+function dedupMode
