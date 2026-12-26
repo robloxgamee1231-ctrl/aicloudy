@@ -1,1 +1,43 @@
-Ly8gQWljbG91ZHkgRGlzY29yZCBib3QgKDI0LzcgYmFja2dyb3VuZCB3b3JrZXIpCi8vIC0gU2VydmVyIGxvY2tlZCB0byBHVUlMRF9JRDogbGVhdmVzIGFueSBvdGhlciBzZXJ2ZXIsIGlnbm9yZXMgYW55IG90aGVyIGludGVyYWN0aW9uLgovLyAtIFJvbGUgdGllcnM6IE9XTkVSX1JPTEVfSUQgLT4gT3duZXIsIFZFUklGSUVEX1JPTEVfSUQgLT4gVmVyaWZpZWQsIGV2ZXJ5b25lIGVsc2UgLT4gTWVtYmVyLgovLyAtIFJlYWRzIHByb2ZpbGUgZGF0YSBhbmQgc2F2ZWQgc2l0ZSBkYXRhIGZyb20gdGhlIEFpY2xvdWR5IHNpdGUgYm90IEFQSS4KCmltcG9ydCBodHRwIGZyb20gIm5vZGU6aHR0cCI7CmltcG9ydCB7CiAgQ2xpZW50LAogIEdhdGV3YXlJbnRlbnRCaXRzLAogIEV2ZW50cywKICBTbGFzaENvbW1hbmRCdWlsZGVyLAogIEVtYmVkQnVpbGRlciwKICBBY3Rpdml0eVR5cGUsCiAgQXR0YWNobWVudEJ1aWxkZXIsCn0gZnJvbSAiZGlzY29yZC5qcyI7CmltcG9ydCB7IGNvbXByZXNzVG8yTUIsIGZmbXBlZ1JlYWR5IH0gZnJvbSAiLi9jb21wcmVzcy5qcyI7Cgpjb25zdCBUT0tFTiA9IHByb2Nlc3MuZW52LkRJU0NPUkRfQk9UX1RPS0VOOwpjb25zdCBHVUlMRF9JRCA9IHByb2Nlc3MuZW52LkdVSUxEX0lEIHx8ICIxNTE3NjU3Mjg4NDQ0MzQ2Mzk4IjsKY29uc3QgT1dORVJfUk9MRV9JRCA9IHByb2Nlc3MuZW52Lk9XTkVSX1JPTEVfSUQgfHwgIjE1NjAwOTY1NzM4MzUxODIyMDAiOwpjb25zdCBWRVJJRklFRF9ST0xFX0lEID0gcHJvY2Vzcy5lbnYuVkVSSUZJRURfUk9MRV9JRCB8fCAiMTUxNzY2MjQ0MjExOTc2MjA1MiI7CmNvbnN0IFRSVVNUV09SVEhZX1JPTEVfSUQgPSBwcm9jZXNzLmVudi5UUlVTVFdPUlRIWV9ST0xFX0lEIHx8ICIxNTE5NDIzNDAwNDc1NjIzNDg2IjsKbGV0IEJPVF9FTkFCTEVEID0gdHJ1ZTsKY29uc3QgQkxPQ0tFRF9ST0xFX0lEID0gIjE1MTc2NjE2NTMyNzE5NzQwMTAiOwpjb25zdCBCUkFORCA9IDB4ZTU0ODJhOwpjb25zdCBTSVRFX1VSTCA9IChwcm9jZXNzLmVudi5TSVRFX1VSTCB8fCAiaHR0cHM6Ly9haWNsb3VkeS0yZzV3NzctcHJldmlldy5mcmVlYnVmZi5zaXRlIikucmVwbGFjZSgvXC8kLywgIiIpOwpjb25zdCBTVFJFQU1BQkxFX0VNQUlMID0gcHJvY2Vzcy5lbnYuU1RSRUFNQUJMRV9FTUFJTCB8fCAiIjsKY29uc3QgU1RSRUFNQUJMRV9QQVNTV09SRCA9IHByb2Nlc3MuZW52LlNUUkVBTUFCTEVfUEFTU1dPUkQgfHwgIiI7Cgpjb25zdCBCT1RfVklERU9fTU9ERUxTID0gWwogIHsgaWQ6ICJ2ZW8tMy4xLWxpdGUiLCBuYW1lOiAiVmVvIDMuMSBMaXRlIiwgcmF0aW9zOiBbIjE2OjkiLCAiOToxNiJdLCByZXNvbHV0aW9uczogWyIxMDgwcCIsICIxMDgwcCJdLCBpbWFnZVJlZjogdHJ1ZSB9LAogIHsgaWQ6ICJrbGluZy00LjAiLCBuYW1lOiAiS2xpbmcgNC4wIiwgcmF0aW9zOiBbIjE2OjkiLCAiOToxNiIsICIxOjEiLCAiNDozIiwgIjM6NCIsICIyMTo5Il0sIHJlc29sdXRpb25zOiBbIjcyMHAiLCAiMTA4MHAiXSwgaW1hZ2VSZWY6IGZhbHNlIH0sCiAgeyBpZDogImtsaW5nLTMuMCIsIG5hbWU6ICJLbGluZyAzLjAiLCByYXRpb3M6IFsiMTY6OSIsICI5OjE2IiwgIjE6MSIsICI0OjMiLCAiMzo0Il0sIHJlc29sdXRpb25zOiBbIjcyMHAiLCAiMTA4MHAiXSwgaW1hZ2VSZWY6IGZhbHNlIH0sCiAgeyBpZDogImtsaW5nLTMuMC10dXJibyIsIG5hbWU6ICJLbGluZyAzLjAgVHVyYm8iLCByYXRpb3M6IFsiMTY6OSIsICI5OjE2IiwgIjE6MSIsICI0OjMiLCAiMzo0Il0sIHJlc29sdXRpb25zOiBbIjcyMHAiLCAiMTA4MHAiXSwgaW1hZ2VSZWY6IGZhbHNlIH0sCiAgeyBpZDogImtsaW5nLTMuMC1vbW5pIiwgbmFtZTogIktsaW5nIDMuMCBPbW5pIiwgcmF0aW9zOiBbIjE2OjkiLCAiOToxNiIsICIxOjEiXSwgcmVzb2x1dGlvbnM6IFsiNzIwcCIsICIxMDgwcCJdLCBpbWFnZVJlZjogdHJ1ZSB9LAogIHsgaWQ6ICJrbGluZy00LjAiLCBuYW1lOiAiS2xpbmcgNC4wIiwgcmF0aW9zOiBbIjE2OjkiLCAiOToxNiIsICIxOjEiLCAiNDozIiwgIjM6NCIsICIyMTo5Il0sIHJlc29sdXRpb25zOiBbIjcyMHAiLCAiMTA4MHAiXSwgaW1hZ2VSZWY6IHRydWUgfSwKICB7IGlkOiAia2xpbmctNC41IiwgbmFtZTogIktsaW5nIDQuNSIsIHJhdGlvczogWyIxNjo5IiwgIjk6MTYiXSwgcmVzb2x1dGlvbnM6IFsiNzIwcCIsICIxMDgwcCJdLCBpbWFnZVJlZjogZmFsc2UgfSwKICB7IGlkOiAic2VlZGFuY2UtMiIsIG5hbWU6ICJTZWVkYW5jZSAyLjAiLCByYXRpb3M6IFsiMTY6OSIsICI5OjE2IiwgIjE6MSIsICI0OjMiLCAiMzo0IiwgIjIxOjkiXSwgcmVzb2x1dGlvbnM6IFsiNDgwcCIsICI3MjBwIiwgIjEwODBwIl0sIGltYWdlUmVmOiB0cnVlIH0sCiAgeyBpZDogInNlZWRhbmNlLTItZmFzdCIsIG5hbWU6ICJTZWVkYW5jZSAyLjAgRmFzdCIsIHJhdGlvczogWyIxNjo5IiwgIjk6MTYiLCAiMToxIiwgIjQ6MyIsICIzOjQiLCAiMjE6OSJdLCByZXNvbHV0aW9uczogWyI0ODBwIiwgIjcyMHAiXSwgaW1hZ2VSZWY6IHRydWUgfSwKICB7IGlkOiAic2VlZGFuY2UtMi1taW5pIiwgbmFtZTogIlNlZWRhbmNlIDIuMCBNaW5pIiwgcmF0aW9zOiBbIjE2OjkiLCAiOToxNiIsICIxOjEiLCAiNDozIiwgIjM6NCIsICIyMTo5Il0sIHJlc29sdXRpb25zOiBb
+// Aicloudy Discord bot (24/7 background worker)
+// - Server locked to GUILD_ID: leaves any other server, ignores any other interaction.
+// - Role tiers: OWNER_ROLE_ID -> Owner, VERIFIED_ROLE_ID -> Verified, everyone else -> Member.
+// - Reads profile data and saved site data from the Aicloudy site bot API.
+
+import http from "node:http";
+import {
+  Client,
+  GatewayIntentBits,
+  Events,
+  SlashCommandBuilder,
+  EmbedBuilder,
+  ActivityType,
+  AttachmentBuilder,
+} from "discord.js";
+import { compressTo2MB, ffmpegReady } from "./compress.js";
+
+const TOKEN = process.env.DISCORD_BOT_TOKEN;
+const GUILD_ID = process.env.GUILD_ID || "1517657288444346398";
+const OWNER_ROLE_ID = process.env.OWNER_ROLE_ID || "1560096573835182200";
+const VERIFIED_ROLE_ID = process.env.VERIFIED_ROLE_ID || "1517662442119762052";
+const TRUSTWORTHY_ROLE_ID = process.env.TRUSTWORTHY_ROLE_ID || "1519423400475623486";
+let BOT_ENABLED = true;
+const BLOCKED_ROLE_ID = "1517661653271974010";
+const BRAND = 0xe5482a;
+const SITE_URL = (process.env.SITE_URL || "https://aicloudy-2g5w77-preview.freebuff.site").replace(/\/$/, "");
+const STREAMABLE_EMAIL = process.env.STREAMABLE_EMAIL || "";
+const STREAMABLE_PASSWORD = process.env.STREAMABLE_PASSWORD || "";
+
+const BOT_VIDEO_MODELS = [
+  { id: "veo-3.1-lite", name: "Veo 3.1 Lite", ratios: ["16:9", "9:16"], resolutions: ["1080p"], imageRef: false },
+  { id: "veo-3.1", name: "Veo 3.1", ratios: ["16:9", "9:16"], resolutions: ["1080p", "4K"], imageRef: true },
+  { id: "veo-3", name: "Veo 3", ratios: ["16:9", "9:16"], resolutions: ["1080p", "4K"], imageRef: false },
+  { id: "kling-2.5-turbo", name: "Kling 2.5 Turbo", ratios: ["16:9", "9:16", "1:1", "4:3", "3:4"], resolutions: ["720p", "1080p"], imageRef: false },
+  { id: "kling-2.6", name: "Kling 2.6", ratios: ["16:9", "9:16", "1:1", "4:3", "3:4"], resolutions: ["720p", "1080p"], imageRef: false },
+  { id: "kling-3.0", name: "Kling 3.0", ratios: ["16:9", "9:16", "1:1", "4:3", "3:4"], resolutions: ["720p", "1080p"], imageRef: false },
+  { id: "kling-3.0-turbo", name: "Kling 3.0 Turbo", ratios: ["16:9", "9:16", "1:1", "4:3", "3:4"], resolutions: ["720p", "1080p"], imageRef: false },
+  { id: "kling-3.0-omni", name: "Kling 3.0 Omni", ratios: ["16:9", "9:16", "1:1"], resolutions: ["720p", "1080p"], imageRef: true },
+  { id: "kling-4.0", name: "Kling 4.0", ratios: ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"], resolutions: ["720p", "1080p"], imageRef: true },
+  { id: "kling-4.5", name: "Kling 4.5", ratios: ["16:9", "9:16"], resolutions: ["720p", "1080p"], imageRef: false },
+  { id: "seedance-2", name: "Seedance 2.0", ratios: ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"], resolutions: ["480p", "720p", "1080p"], imageRef: true },
+  { id: "seedance-2-fast", name: "Seedance 2.0 Fast", ratios: ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"], resolutions: ["480p", "720p"], imageRef: true },
+  { id: "seedance-2-mini", name: "Seedance 2.0 Mini", ratios: ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"], resolutions: [
