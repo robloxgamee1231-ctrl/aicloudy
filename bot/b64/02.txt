@@ -1,0 +1,31 @@
+:16"], resolutions: ["720p", "1080p"], imageRef: true },
+  { id: "gemini-omni-video", name: "Gemini Omni Video", ratios: ["16:9", "9:16"], resolutions: ["720p", "1080p", "4K"], imageRef: true },
+  { id: "gemini-omni-flash-1.1", name: "Gemini Omni Flash 1.1", ratios: ["16:9", "9:16"], resolutions: ["720p", "1080p", "4K"], imageRef: true },
+  { id: "gemini-omni-flash-1.2", name: "Gemini Omni Flash 1.2", ratios: ["16:9", "9:16"], resolutions: ["720p", "1080p", "4K"], imageRef: true },
+  { id: "grok-imagine", name: "Grok Imagine", ratios: ["16:9", "9:16", "1:1"], resolutions: ["720p"], imageRef: true },
+  { id: "happyhorse-1-1", name: "HappyHorse 1.1", ratios: ["16:9", "9:16"], resolutions: ["720p", "1080p"], imageRef: true },
+  { id: "happy-wan", name: "Happy Wan", ratios: ["16:9", "9:16"], resolutions: ["720p", "1080p"], imageRef: true },
+  { id: "magi-2", name: "Magi 2", ratios: ["16:9", "9:16"], resolutions: ["720p", "1080p"], imageRef: true },
+  { id: "muse-video-2", name: "Muse Video 2", ratios: ["16:9", "9:16"], resolutions: ["720p", "1080p"], imageRef: true },
+  { id: "flux-3", name: "Flux 3", ratios: ["16:9", "9:16"], resolutions: ["720p", "1080p"], imageRef: true },
+  { id: "flux-3-draft", name: "Flux 3 Draft", ratios: ["16:9", "9:16"], resolutions: ["720p", "1080p"], imageRef: true },
+  { id: "flux-3.1-video", name: "Flux 3.1 Video", ratios: ["16:9", "9:16"], resolutions: ["720p", "1080p"], imageRef: true },
+  { id: "flux-3.1-video-fast", name: "Flux 3.1 Video Fast", ratios: ["16:9", "9:16"], resolutions: ["720p", "1080p"], imageRef: true },
+  { id: "7video", name: "7Video", ratios: ["16:9", "9:16"], resolutions: ["768p", "2K"], imageRef: false },
+].map((m) => ({ ...m, requires: m.requires || (m.id === "magi-2" ? "trustworthy" : undefined) }));
+function dedupModels(list) {
+  const seen = new Set();
+  const out = [];
+  for (const m of Array.isArray(list) ? list : []) {
+    if (!m || !m.id || seen.has(m.id)) continue;
+    seen.add(m.id);
+    out.push(m);
+  }
+  return out;
+}
+let VIDEO_MODELS = dedupModels(BOT_VIDEO_MODELS.slice());
+let LAST_MODEL_LOAD = 0;
+const activeUsers = new Set();
+async function loadVideoModels(force = false) {
+  const now = Date.now();
+  if (!force && now - LAST_MODEL_LOAD < 60000 &&
