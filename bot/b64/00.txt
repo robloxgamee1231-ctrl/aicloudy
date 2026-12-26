@@ -18,14 +18,4 @@ import { compressTo2MB, ffmpegReady } from "./compress.js";
 const TOKEN = process.env.DISCORD_BOT_TOKEN;
 const GUILD_ID = process.env.GUILD_ID || "1517657288444346398";
 const OWNER_ROLE_ID = process.env.OWNER_ROLE_ID || "1560096573835182200";
-const VERIFIED_ROLE_ID = process.env.VERIFIED_ROLE_ID || "1517662442119762052";
-const TRUSTWORTHY_ROLE_ID = process.env.TRUSTWORTHY_ROLE_ID || "1519423400475623486";
-let BOT_ENABLED = true;
-const BLOCKED_ROLE_ID = "1517661653271974010";
-const BRAND = 0xe5482a;
-const SITE_URL = (process.env.SITE_URL || "https://aicloudy-2g5w77-preview.freebuff.site").replace(/\/$/, "");
-const STREAMABLE_EMAIL = process.env.STREAMABLE_EMAIL || "";
-const STREAMABLE_PASSWORD = process.env.STREAMABLE_PASSWORD || "";
-
-const BOT_VIDEO_MODELS = [
-  { id: "veo-3.1-lite", name: "Veo 3.1 Lite", ratios: ["16:9", "9:16"], resolutions: ["1080
+const VERIFIED_ROLE
