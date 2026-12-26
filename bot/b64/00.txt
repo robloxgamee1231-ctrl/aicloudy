@@ -28,16 +28,4 @@ const STREAMABLE_EMAIL = process.env.STREAMABLE_EMAIL || "";
 const STREAMABLE_PASSWORD = process.env.STREAMABLE_PASSWORD || "";
 
 const BOT_VIDEO_MODELS = [
-  { id: "veo-3.1-lite", name: "Veo 3.1 Lite", ratios: ["16:9", "9:16"], resolutions: ["1080p"], imageRef: false },
-  { id: "veo-3.1", name: "Veo 3.1", ratios: ["16:9", "9:16"], resolutions: ["1080p", "4K"], imageRef: true },
-  { id: "veo-3", name: "Veo 3", ratios: ["16:9", "9:16"], resolutions: ["1080p", "4K"], imageRef: false },
-  { id: "kling-2.5-turbo", name: "Kling 2.5 Turbo", ratios: ["16:9", "9:16", "1:1", "4:3", "3:4"], resolutions: ["720p", "1080p"], imageRef: false },
-  { id: "kling-2.6", name: "Kling 2.6", ratios: ["16:9", "9:16", "1:1", "4:3", "3:4"], resolutions: ["720p", "1080p"], imageRef: false },
-  { id: "kling-3.0", name: "Kling 3.0", ratios: ["16:9", "9:16", "1:1", "4:3", "3:4"], resolutions: ["720p", "1080p"], imageRef: false },
-  { id: "kling-3.0-turbo", name: "Kling 3.0 Turbo", ratios: ["16:9", "9:16", "1:1", "4:3", "3:4"], resolutions: ["720p", "1080p"], imageRef: false },
-  { id: "kling-3.0-omni", name: "Kling 3.0 Omni", ratios: ["16:9", "9:16", "1:1"], resolutions: ["720p", "1080p"], imageRef: true },
-  { id: "kling-4.0", name: "Kling 4.0", ratios: ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"], resolutions: ["720p", "1080p"], imageRef: true },
-  { id: "kling-4.5", name: "Kling 4.5", ratios: ["16:9", "9:16"], resolutions: ["720p", "1080p"], imageRef: false },
-  { id: "seedance-2", name: "Seedance 2.0", ratios: ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"], resolutions: ["480p", "720p", "1080p"], imageRef: true },
-  { id: "seedance-2-fast", name: "Seedance 2.0 Fast", ratios: ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"], resolutions: ["480p", "720p"], imageRef: true },
-  { id: "seedance-2-mini", name: "Seedance 2.0 Mini", ratios: ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"], resolutions: [
+  { id: "veo-3.1-lite", name: "Veo 3.1 Lite", ratios: ["16:9", "9:16"], resolutions: ["1080
