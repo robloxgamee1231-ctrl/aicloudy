@@ -1,3 +1,7 @@
+// Aicloudy Discord bot bootstrap.
+// The real bot source is stored base64-encoded in ./b64/*.txt (split to stay
+// within GitHub file-size limits). Reassemble, decode, write to a temp module,
+// and import it so the bot starts normally.
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
