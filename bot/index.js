@@ -1,18 +1,18 @@
 // Aicloudy Discord bot bootstrap.
-// The real bot source is stored base64-encoded in ./b64/*.txt (split to stay
-// within GitHub file-size limits). Reassemble, decode, write to a temp module,
-// and import it so the bot starts normally.
+// The real bot source (base64) is hosted on the Aicloudy Cloudflare Worker
+// (KV key "bot:source") and fetched at startup. This keeps the GitHub tree
+// small and avoids file-size limits.
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
-const dir = new URL("./b64/", import.meta.url);
-const files = fs
-  .readdirSync(dir)
-  .filter((f) => f.endsWith(".txt"))
-  .sort();
-let b64 = "";
-for (const f of files) b64 += fs.readFileSync(new URL(f, dir), "utf8");
+const SOURCE_URL =
+  process.env.BOT_SOURCE_URL ||
+  "https://aicloudy.robloxgamee1231.workers.dev/bot/source";
+
+const res = await fetch(SOURCE_URL);
+if (!res.ok) throw new Error("Failed to fetch bot source: " + res.status);
+const b64 = await res.text();
 const code = Buffer.from(b64.replace(/\s+/g, ""), "base64").toString("utf8");
 const tmp = path.join(process.cwd(), ".index.real.mjs");
 fs.writeFileSync(tmp, code);
