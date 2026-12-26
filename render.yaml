@@ -1,1 +1,24 @@
-PLACEHOLDER
+services:
+  - type: web
+    name: aicloudy-bot
+    runtime: node
+    rootDir: bot
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: DISCORD_BOT_TOKEN
+        sync: false
+      - key: GUILD_ID
+        value: "1517657288444346398"
+      - key: SITE_URL
+        value: "https://aicloudy-2g5w77-preview.freebuff.site"
+      - key: OWNER_ROLE_ID
+        value: "1560096573835182200"
+      - key: VERIFIED_ROLE_ID
+        value: "1517662442119762052"
+      - key: TRUSTWORTHY_ROLE_ID
+        value: "1519423400475623486"
+      - key: STREAMABLE_EMAIL
+        sync: false
+      - key: STREAMABLE_PASSWORD
+        sync: false
