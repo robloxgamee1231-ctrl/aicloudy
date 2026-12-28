@@ -48,10 +48,35 @@ jobs:
         run: |
           for attempt in 1 2 3; do
             echo "Starting bot (attempt $attempt)"
-            timeout --signal=TERM 20700s node index.js
-            code=$?
+            node index.js &
+            BOT_PID=$!
+            (
+              for i in $(seq 1 30); do
+                sleep 4
+                kill -0 "$BOT_PID" 2>/dev/null || exit 0
+                health=$(curl -s --max-time 5 http://127.0.0.1:10000/health || true)
+                if echo "$health" | grep -q '"ready":true'; then
+                  echo "::notice title=Aicloudy bot online::$health"
+                  exit 0
+                fi
+              done
+              echo "::warning title=Aicloudy bot not ready::Bot did not report ready within 120s."
+            ) &
+            deadline=$(( $(date +%s) + 20700 ))
+            while kill -0 "$BOT_PID" 2>/dev/null && [ "$(date +%s)" -lt "$deadline" ]; do
+              sleep 15
+            done
+            if kill -0 "$BOT_PID" 2>/dev/null; then
+              echo "Time limit reached. Restarting bot in the next run."
+              kill -TERM "$BOT_PID" 2>/dev/null || true
+              sleep 5
+              kill -KILL "$BOT_PID" 2>/dev/null || true
+              exit 0
+            fi
+            code=0
+            wait "$BOT_PID" || code=$?
             echo "Bot exited with code $code"
-            if [ "$code" = "0" ] || [ "$code" = "124" ] || [ "$code" = "143" ]; then
+            if [ "$code" = "0" ]; then
               exit 0
             fi
             sleep 15
